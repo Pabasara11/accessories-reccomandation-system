@@ -2,7 +2,7 @@ import json, os, numpy as np, torch
 from sklearn.metrics.pairwise import cosine_similarity
 
 class RerankerMLP(torch.nn.Module):
-    def__init__(self, in_dim=8, hidden=64):
+    def __init__(self, in_dim=8, hidden=64):
         super().__init__()
         self.net = torch.nn.Sequential(
             torch.nn.Linear(in_dim, hidden), torch.nn.ReLU(),

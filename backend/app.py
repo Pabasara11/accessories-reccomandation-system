@@ -32,20 +32,52 @@ def wardrobe_add():
 
 @app.route("/recommendations", methods=["POST"])
 def recommendations():
-    user_id = request.form.get("user_id") or (request.json or {}).get("user_id", "demo")
-    occasion = request.form.get("occasion") or (request.json or {}).get("occasion", "formal")
-    figure_size = request.form.get("figure_size") or (request.json or {}).get("figure_size", "M")
-    preferred_color = request.form.get("preferred_color") or (request.json or {}).get("preferred_color", "")
-    preferred_brand = request.form.get("preferred_brand") or (request.json or {}).get("preferred_brand", "")
+    # Handle both form-data (with file) and JSON
+    if request.content_type and 'application/json' in request.content_type:
+        data = request.json or {}
+        user_id = data.get("user_id", "demo")
+        occasion = data.get("occasion", "formal")
+        figure_size = data.get("figure_size", "M")
+        preferred_color = data.get("preferred_color", "")
+        preferred_brand = data.get("preferred_brand", "")
+        dress_image_file = None
+        dress_text = data.get("dress_text", "")
+    else:
+        # Form data (multipart)
+        user_id = request.form.get("user_id", "demo")
+        occasion = request.form.get("occasion", "formal")
+        figure_size = request.form.get("figure_size", "M")
+        preferred_color = request.form.get("preferred_color", "")
+        preferred_brand = request.form.get("preferred_brand", "")
+        dress_image_file = request.files.get("dress_image")
+        dress_text = request.form.get("dress_text", "")
+    
+    # Dress analysis
     dress_attrs = {"tone": "cool", "pattern": "solid"}
-    if "dress_image" in request.files:
-        img_bytes = request.files["dress_image"].read()
+    
+    # Image mode
+    if dress_image_file:
+        img_bytes = dress_image_file.read()
         img_bgr = load_image_bgr_from_bytes(img_bytes)
         dress_attrs = explain_color_pattern(img_bgr)
+    elif dress_text:
+        # Text mode (simple heuristics)
+        dress_attrs["tone"] = "cool" if ("navy" in dress_text.lower() or "blue" in dress_text.lower()) else "warm"
+        dress_attrs["pattern"] = "busy" if ("floral" in dress_text.lower() or "pattern" in dress_text.lower()) else "solid"
+    
+    # Use mean embedding (placeholder)
     dress_emb = np.mean(accessory_embs, axis=0)
-    prefs = {"occasion": occasion, "figure_size": figure_size, "preferred_color": preferred_color, "preferred_brand": preferred_brand, "formality": occasion}
+    
+    prefs = {
+        "occasion": occasion,
+        "figure_size": figure_size,
+        "preferred_color": preferred_color,
+        "preferred_brand":  preferred_brand,
+        "formality": occasion
+    }
+    
     out = recommend_top3_per_category(dress_emb, dress_attrs, accessory_meta, accessory_embs, prefs, False)
     return jsonify({"dress_attrs": dress_attrs, "results": out})
 
-if__name__ == "__main__": 
+if __name__ == "__main__": 
     app.run(host="0.0.0.0", port=5000)
