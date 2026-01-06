@@ -9,3 +9,6 @@ Pillow==10.3.0
 opencv-python==4.9.0.80
 scikit-learn==1.4.2
 tqdm==4.66.4
+pymongo==4.6.1
+python-dotenv==1.0.0
+python-dateutil==2.8.2
